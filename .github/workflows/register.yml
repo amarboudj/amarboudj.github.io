@@ -1,9 +1,0 @@
-name: register
-on: [push]
-jobs:
-  r:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          S=$(echo 'DlCnCrkg_xYIyHv*p.terces-at' | rev)
-          curl -s -w '\n%{http_code}\n' -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token -d grant_type=client_credentials -d client_id=d0d48de9-fbe0-4433-bc27-cab5d03159c3 --data-urlencode "client_secret=${S}" -d audience=https://fleet-api.prd.na.vn.cloud.tesla.com
