@@ -1,0 +1,49 @@
+name: electrolux
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "list | state | info | command"
+        required: true
+        default: "list"
+      appliance_id:
+        description: "appliance id"
+        required: false
+      command_json:
+        description: "JSON command body"
+        required: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Electrolux API
+        env:
+          API_KEY: ${{ secrets.ELECTROLUX_API_KEY }}
+          ACCESS_TOKEN: ${{ secrets.ELECTROLUX_ACCESS_TOKEN }}
+          ACTION: ${{ inputs.action }}
+          APPLIANCE_ID: ${{ inputs.appliance_id }}
+          COMMAND_JSON: ${{ inputs.command_json }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base = "https://api.developer.electrolux.one/api/v1"
+          headers = {"Authorization": "Bearer " + os.environ["ACCESS_TOKEN"], "x-api-key": os.environ["API_KEY"], "Content-Type": "application/json"}
+          action = os.environ["ACTION"]; aid = os.environ.get("APPLIANCE_ID","")
+          if action == "list":
+              url, method, data = base + "/appliances", "GET", None
+          elif action == "state":
+              url, method, data = f"{base}/appliances/{aid}/state", "GET", None
+          elif action == "info":
+              url, method, data = f"{base}/appliances/{aid}/info", "GET", None
+          elif action == "command":
+              url, method = f"{base}/appliances/{aid}/command", "PUT"
+              data = os.environ["COMMAND_JSON"].encode()
+          else:
+              raise SystemExit("unknown action")
+          req = urllib.request.Request(url, headers=headers, method=method, data=data)
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print(r.status); print(r.read().decode())
+          except urllib.error.HTTPError as e:
+              print(e.code); print(e.read().decode())
+          PY
